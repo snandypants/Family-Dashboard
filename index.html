@@ -94,6 +94,13 @@ document.getElementById('rs').value=steps.join('\n\n');
 document.getElementById('rp').value='';
 }
 
+function shareList(){
+var text=S.food.filter(function(f){return !f.g}).map(function(f){return f.t+(f.from&&f.from.length>1?' (for '+f.from.length+' dinners)':'')}).join('\n');
+if(!text){alert('There is nothing to share yet.');return}
+function show(){var b=document.getElementById('sl');b.style.display='block';b.value=text;b.focus();b.setSelectionRange(0,text.length)}
+if(navigator.share)navigator.share({title:'Grocery list',text:text}).catch(function(e){if(e.name!=='AbortError')show()});else show();
+}
+
 function render(){
 S.meals=S.meals||{};S.recipes=S.recipes||[];
 var today=ymd(new Date()),h='';
@@ -128,7 +135,7 @@ card(new Date(sel.replace(/-/g,'/')).toLocaleDateString('en-US',{weekday:'long',
 }
 if(tab==='Groceries'){
 var quick=['Milk','Eggs','Bread','Bananas','Apples','Cheese'].map(function(q){return btn('quick',q,'+ '+q)}).join(' ');
-h=card('Grocery list','<input id="gt" placeholder="Add an item">'+btn('addg',0,'Add')+'<p>'+quick+'</p>'+S.food.map(function(f,i){return '<div class="row">'+btn('got',i,esc(f.t)+(f.from&&f.from.length>1?' (for '+f.from.length+' dinners)':''),'task ck'+(f.g?' done':''))+'</div>'}).join('')+btn('clear',0,'Remove checked items'));
+h=card('Grocery list','<input id="gt" placeholder="Add an item">'+btn('addg',0,'Add')+'<p>'+quick+'</p>'+S.food.map(function(f,i){return '<div class="row">'+btn('got',i,esc(f.t)+(f.from&&f.from.length>1?' (for '+f.from.length+' dinners)':''),'task ck'+(f.g?' done':''))+'</div>'}).join('')+btn('clear',0,'Remove checked items')+' '+btn('share',0,'Share list')+'<textarea id="sl" style="display:none" readonly></textarea>');
 }
 if(tab==='Meals'){
 var week7='';
@@ -161,6 +168,7 @@ if(a==='saver'){if(!val('rn'))return;var rec=recipe(editing);if(!rec){rec={id:'m
 rec.n=val('rn');rec.s=val('rs');rec.i=val('ri').split('\n').map(function(x){return x.trim()}).filter(Boolean);editing=null;
 Object.keys(S.meals).forEach(function(k){if(k>=ymd(new Date())&&S.meals[k].id===rec.id)setMeal(k,rec.id)})}
 if(a==='paste'){fill(val('rp'));return}
+if(a==='share'){shareList();return}
 if(a==='buy'){var r=S.rewards[p[1]];if(S.stars[p[0]]<r.c)alert('Keep going! You need '+(r.c-S.stars[p[0]])+' more stars.');else if(parent())S.stars[p[0]]-=r.c}
 if(a==='addc'&&val('ct')&&parent()){S.chores.push({t:val('ct'),s:Math.max(1,parseInt(val('cs'),10)||1),k:+val('ck'),w:val('cw')==='w',day:/\d/.test(val('cw'))?+val('cw'):-1})}
 if(a==='addr'&&val('ct')&&parent())S.rewards.push({t:val('ct'),c:Math.max(1,parseInt(val('cs'),10)||10)});
