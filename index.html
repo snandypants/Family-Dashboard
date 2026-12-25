@@ -76,6 +76,24 @@ if(r)S.meals[dk]={id:id,n:r.n};else if(name)S.meals[dk]={n:name};else delete S.m
 if(r)r.i.forEach(function(t){var key=t.toLowerCase();if(bought[key])return;var f=S.food.filter(function(x){return !x.g&&x.t.toLowerCase()===key})[0];if(!f)S.food.push({t:t,from:[dk]});else if(f.from)f.from.push(dk)});
 }
 
+function fill(text){
+var name='',ing=[],steps=[],part=0;
+text.split('\n').forEach(function(line){
+var l=line.replace(/^[\s•▢□◻*\-–]+/,'').trim();if(!l)return;
+if(/^ingredients\b.{0,12}$/i.test(l)){part=1;return}
+if(part&&/^(instructions|directions|method|steps|preparation):?$/i.test(l)){part=2;return}
+if(part===2&&/^(notes|nutrition|did you make|tried this)\b/i.test(l))part=3;
+if(!part&&!name)name=l;
+if(part===1&&!/:$/.test(l))ing.push(l);
+if(part===2&&!/^\d+\.?$/.test(l))steps.push(l);
+});
+if(!ing.length){alert('I could not find an “Ingredients” heading. Copy that heading along with the list.');return}
+if(name)document.getElementById('rn').value=name;
+document.getElementById('ri').value=ing.join('\n');
+document.getElementById('rs').value=steps.join('\n\n');
+document.getElementById('rp').value='';
+}
+
 function render(){
 S.meals=S.meals||{};S.recipes=S.recipes||[];
 var today=ymd(new Date()),h='';
@@ -120,7 +138,7 @@ if(cur&&!recipe(cur.id))opts+='<option selected value="keep">'+esc(cur.n)+'</opt
 week7+='<div class="row"><b>'+DAYS[dt.getDay()]+'</b><br><select class="wide" data-m="'+dk+'">'+opts+'</select></div>'}
 var ed=recipe(editing)||{n:'',i:[],s:''};
 h=card('Dinners this week',week7)+card('Recipes',S.recipes.map(function(r){return '<details><summary>'+esc(r.n)+'</summary><p>'+r.i.map(esc).join('<br>')+'</p><p style="white-space:pre-wrap">'+esc(r.s)+'</p>'+btn('edit',r.id,'Edit')+' '+btn('delm',r.id,'Delete')+'</details>'}).join('')+
-'<h2>'+(editing?'Edit recipe':'Add a recipe')+'</h2><input id="rn" class="wide" placeholder="Recipe name" value="'+esc(ed.n)+'"><textarea id="ri" placeholder="Ingredients, one per line">'+esc(ed.i.join('\n'))+'</textarea><textarea id="rs" placeholder="Steps (optional)">'+esc(ed.s)+'</textarea>'+btn('saver',0,'Save recipe'));
+'<h2>'+(editing?'Edit recipe':'Add a recipe')+'</h2><textarea id="rp" placeholder="Paste a whole recipe here, from its title to the last step"></textarea>'+btn('paste',0,'Fill in from pasted recipe')+'<input id="rn" class="wide" placeholder="Recipe name" value="'+esc(ed.n)+'"><textarea id="ri" placeholder="Ingredients, one per line">'+esc(ed.i.join('\n'))+'</textarea><textarea id="rs" placeholder="Steps (optional)">'+esc(ed.s)+'</textarea>'+btn('saver',0,'Save recipe'));
 }
 if(tab==='Setup'){
 h=card('Names and morning routine',S.kids.map(function(n,i){return btn('name',i,'Rename '+esc(n),'task')}).join('')+S.routine.map(function(t,i){return '<div class="row">'+esc(t)+btn('delr',i,'✕','x')+'</div>'}).join('')+'<input id="rt" placeholder="New routine step">'+btn('adds',0,'Add step'))+
@@ -142,6 +160,7 @@ if(a==='delm'&&confirm('Delete this recipe?')){S.recipes=S.recipes.filter(functi
 if(a==='saver'){if(!val('rn'))return;var rec=recipe(editing);if(!rec){rec={id:'m'+Date.now()};S.recipes.push(rec)}
 rec.n=val('rn');rec.s=val('rs');rec.i=val('ri').split('\n').map(function(x){return x.trim()}).filter(Boolean);editing=null;
 Object.keys(S.meals).forEach(function(k){if(k>=ymd(new Date())&&S.meals[k].id===rec.id)setMeal(k,rec.id)})}
+if(a==='paste'){fill(val('rp'));return}
 if(a==='buy'){var r=S.rewards[p[1]];if(S.stars[p[0]]<r.c)alert('Keep going! You need '+(r.c-S.stars[p[0]])+' more stars.');else if(parent())S.stars[p[0]]-=r.c}
 if(a==='addc'&&val('ct')&&parent()){S.chores.push({t:val('ct'),s:Math.max(1,parseInt(val('cs'),10)||1),k:+val('ck'),w:val('cw')==='w',day:/\d/.test(val('cw'))?+val('cw'):-1})}
 if(a==='addr'&&val('ct')&&parent())S.rewards.push({t:val('ct'),c:Math.max(1,parseInt(val('cs'),10)||10)});
